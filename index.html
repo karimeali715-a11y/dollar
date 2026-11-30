@@ -18,47 +18,33 @@ button{background:none;border:1px solid var(--mu);color:var(--tx);border-radius:
 </style></head><body><div class="c">
 <div class="t">دلار آزاد</div><div class="p" id="p">—</div><div class="u">تومان</div>
 <div class="d" id="d"></div><div class="err" id="e"></div>
-<button id="r">به‌روزرسانی</button><button id="g">تنظیمات</button>
-<div id="s"><label>آدرس API (کلید رو به شکل {KEY} بذار)</label><input id="u">
-<label>کلید API</label><input id="k"><button id="sv">ذخیره</button></div>
+<button id="r">به‌روزرسانی</button>
 <div class="m" id="m"></div></div>
 <script>
 const $=i=>document.getElementById(i);
 const S={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const fa=n=>Math.round(n).toLocaleString('fa-IR');
-const DEF='https://brsapi.ir/Api/Market/Gold_Currency.php?key={KEY}';
-function find(o){
- if(Array.isArray(o)){for(const x of o){const r=find(x);if(r!=null)return r}return null}
- if(o&&typeof o==='object'){
-  const id=[o.symbol,o.name,o.title,o.name_en,o.key].filter(Boolean).join(' ').toLowerCase();
-  if(/\busd\b|دلار/.test(id)&&!/استرالیا|کانادا|هنگ|سنگاپور|زلاند|اوراق/.test(id)){
-   const n=parseFloat(String(o.price??o.p??o.last??o.current??o.value).replace(/,/g,''));
-   if(n>0)return n}
-  for(const k in o){const r=find(o[k]);if(r!=null)return r}}
- return null}
-function render(n,time,prev){
+const URL_='https://nerkh.jahankhahan.shop/data/live.json';
+function render(n,ch,time){
  $('p').textContent=fa(n);
  const d=$('d');d.className='d';d.textContent='';
- if(prev&&prev!==n){const x=n-prev;d.className='d '+(x>0?'up':'dn');d.textContent=(x>0?'▲ ':'▼ ')+fa(Math.abs(x))}
- $('m').textContent='آخرین به‌روزرسانی: '+new Date(time).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}
+ if(typeof ch==='number'&&ch!==0){d.className='d '+(ch>0?'up':'dn');d.textContent=(ch>0?'\u25B2 ':'\u25BC ')+Math.abs(ch).toLocaleString('fa-IR')+'\u066A'}
+ $('m').textContent='\u0622\u062E\u0631\u06CC\u0646 \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC: '+new Date(time).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}
 async function load(){
  $('e').textContent='';
- const u=S.get('url')||DEF,k=S.get('key')||'';
- if(!k){$('s').style.display='block';$('u').value=u;$('e').textContent='اول کلید API رو تو تنظیمات بذار';return}
  try{
-  const r=await fetch(u.replace('{KEY}',encodeURIComponent(k)),{cache:'no-store'});
-  const j=await r.json();let n=find(j);
-  if(n==null)throw 0;if(n>1e6)n/=10;
-  const prev=parseFloat(S.get('last')||0);
-  S.set('last',n);S.set('time',Date.now());
-  render(n,Date.now(),prev)
+  const r=await fetch(URL_,{cache:'no-store'});
+  const j=await r.json();
+  const n=Number(j.rates&&j.rates.dollar);
+  if(!(n>0))throw 0;
+  const ch=j.change?Number(j.change.dollar):0;
+  S.set('last',n);S.set('ch',ch);S.set('time',Date.now());
+  render(n,ch,Date.now())
  }catch(e){
-  $('e').textContent='دریافت قیمت ناموفق بود؛ آخرین قیمت ذخیره‌شده نمایش داده می‌شه';
-  const l=parseFloat(S.get('last')||0);if(l)render(l,+S.get('time')||Date.now())}}
+  $('e').textContent='\u062F\u0631\u06CC\u0627\u0641\u062A \u0642\u06CC\u0645\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F';
+  const l=parseFloat(S.get('last')||0);if(l)render(l,parseFloat(S.get('ch')||0),+S.get('time')||Date.now())}}
 $('r').onclick=load;
-$('g').onclick=()=>{const s=$('s');s.style.display=s.style.display==='block'?'none':'block';$('u').value=S.get('url')||DEF;$('k').value=S.get('key')||''};
-$('sv').onclick=()=>{S.set('url',$('u').value.trim());S.set('key',$('k').value.trim());$('s').style.display='none';load()};
-const l0=parseFloat(S.get('last')||0);if(l0)render(l0,+S.get('time')||Date.now());
+const l0=parseFloat(S.get('last')||0);if(l0)render(l0,parseFloat(S.get('ch')||0),+S.get('time')||Date.now());
 load();setInterval(()=>{if(!document.hidden)load()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
