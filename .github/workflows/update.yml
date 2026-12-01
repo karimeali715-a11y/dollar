@@ -1,0 +1,18 @@
+name: update
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  u:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsS --max-time 30 https://nerkh.jahankhahan.shop/data/live.json -o data.json
+      - run: |
+          git config user.name bot
+          git config user.email bot@example.com
+          git add data.json
+          git diff --cached --quiet || (git commit -m update && git push)
